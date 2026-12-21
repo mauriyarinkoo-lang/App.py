@@ -1,4 +1,3 @@
-
 import asyncio
 import re
 from io import BytesIO
@@ -34,15 +33,13 @@ def detect(sentence):
 
 
 async def speak(parts, voice):
-    audio = BytesIO()
-    for text, emotion in parts:
+    async def one(text, emotion):
         rate, pitch, volume, _ = EMOTIONS[emotion]
         tts = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume=volume)
-        async for chunk in tts.stream():
-            if chunk["type"] == "audio":
-                audio.write(chunk["data"])
-    audio.seek(0)
-    return audio
+        return b"".join([c["data"] async for c in tts.stream() if c["type"] == "audio"])
+
+    clips = await asyncio.gather(*(one(t, e) for t, e in parts))
+    return BytesIO(b"".join(clips))
 
 
 PAGE = """<!DOCTYPE html>
@@ -50,7 +47,7 @@ PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RJ Voice AI</title>
+<title>Aman Voice AI</title>
 <style>
 body{background:#14213d;color:#fff;font-family:sans-serif;max-width:600px;margin:auto;padding:16px}
 textarea,select,button,a,audio{box-sizing:border-box;width:100%;margin-top:12px;font-size:17px;border-radius:10px}
@@ -61,7 +58,7 @@ button,a{display:block;background:#fca311;color:#000;font-weight:bold;text-align
 </style>
 </head>
 <body>
-<h1>🎙️ RJ Voice AI</h1>
+<h1>🎙️ Aman Voice AI</h1>
 <textarea id="text" maxlength="4000" placeholder="अपनी स्क्रिप्ट यहाँ लिखें..."></textarea>
 <select id="voice">
 <option value="male">पुरुष आवाज़</option>
@@ -70,7 +67,7 @@ button,a{display:block;background:#fca311;color:#000;font-weight:bold;text-align
 <button id="btn">आवाज़ बनाओ</button>
 <p id="status"></p>
 <audio id="player" controls hidden></audio>
-<a id="down" download="RJ_Voice.mp3" hidden>⬇ MP3 डाउनलोड करें</a>
+<a id="down" download="Aman_Voice.mp3" hidden>⬇ MP3 डाउनलोड करें</a>
 <script>
 const $ = id => document.getElementById(id);
 $("btn").onclick = async () => {
